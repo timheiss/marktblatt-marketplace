@@ -1229,13 +1229,44 @@ console.log(
  * mm-google-shopping.gender
  * mm-google-shopping.condition
  * mm-google-shopping.mpn
+ * mm-google-shopping.custom_label_0 (Marktblatt-Verkäufer-ID)
  */
+
+function buildExternalSellerId(customerId) {
+  const match = /^gid:\/\/shopify\/Customer\/([0-9]+)$/.exec(
+    String(customerId ?? "")
+  );
+
+  if (!match) {
+    throw new Error(
+      "Die Anbieter-ID konnte nicht eindeutig zugeordnet werden."
+    );
+  }
+
+  const sellerId = `marktblatt-${match[1]}`;
+
+  if (!/^[0-9a-zA-Z.~_-]{1,50}$/.test(sellerId)) {
+    throw new Error(
+      "Die externe Verkäufer-ID hat ein ungültiges Format."
+    );
+  }
+
+  return sellerId;
+}
 
 function prepareGoogleVariantMetafields(
   product,
-  taxonomyAttributes
+  taxonomyAttributes,
+  externalSellerId
 ) {
-  const metafields = [];
+  const metafields = [
+    {
+      namespace: "mm-google-shopping",
+      key: "custom_label_0",
+      type: "single_line_text_field",
+      value: externalSellerId,
+    },
+  ];
 
   const attributes =
     Array.isArray(taxonomyAttributes)
@@ -1933,6 +1964,8 @@ if (vendorProfile?.verificationStatus !== "verified") {
     )
   );
 }
+
+const externalSellerId = buildExternalSellerId(customerId);
 
 const vendorBackgroundImageId =
   vendorProfile?.backgroundImageId
@@ -3395,11 +3428,18 @@ const googleTargetVariants =
       ? [firstVariant]
       : [];
 
+if (googleTargetVariants.length === 0) {
+  throw new Error(
+    "Die Verkäufer-ID konnte keiner Produktvariante zugeordnet werden."
+  );
+}
+
 if (googleTargetVariants.length > 0) {
   const googleVariantMetafields =
     prepareGoogleVariantMetafields(
       product,
-      shopifyTaxonomyAttributes
+      shopifyTaxonomyAttributes,
+      externalSellerId
     );
 
 
