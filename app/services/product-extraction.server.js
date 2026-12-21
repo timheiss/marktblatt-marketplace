@@ -1,4 +1,4 @@
-﻿import * as cheerio from "cheerio";
+import * as cheerio from "cheerio";
 import sanitizeHtml from "sanitize-html";
 function cleanText(value) {
   if (typeof value !== "string") {
@@ -1656,9 +1656,13 @@ function getCompareAtPrice(
 
     if (variantId) {
       const stickyProduct =
-        $(
-          `sticky-add-to-cart[data-current-variant-id="${variantId}"]`
-        ).first();
+        $("sticky-add-to-cart[data-current-variant-id]")
+          .filter(
+            (_, element) =>
+              $(element).attr("data-current-variant-id") ===
+              String(variantId)
+          )
+          .first();
 
       if (stickyProduct.length) {
         const compareText =

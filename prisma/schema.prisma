@@ -321,6 +321,12 @@ model MarketplaceProduct {
    */
   vendorStatusChangePending Boolean @default(false)
 
+  // Zuletzt bestaetigter Shopify-Produktstatus.
+  lastShopifyStatus String?
+
+  // Zeitstempel der zuletzt verarbeiteten Statusinformation.
+  lastShopifyStatusUpdatedAt DateTime?
+
   /**
    * =======================================================
    * SHOPIFY VERKNÜPFUNG
@@ -567,4 +573,107 @@ model AdsManagerSettings {
 
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
+}
+
+
+/**
+ * MARKTBLATT - ZENTRALE ANBIETERMITTEILUNG
+ */
+model MarketplaceAnnouncement {
+  id        String   @id @default(cuid())
+  shop      String   @unique
+  enabled   Boolean  @default(false)
+  heading   String   @default("Aktuelle Informationen")
+  message   String   @default("") @db.Text
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+
+/**
+ * =========================================================
+ * MARKTBLATT - STRIPE WEBHOOK EVENTS
+ * =========================================================
+ */
+
+model StripeWebhookEvent {
+  id                   String    @id @default(cuid())
+  eventId              String    @unique
+  eventType            String
+  stripeSubscriptionId String?
+  customerId           String?
+
+  status               String    @default("received")
+  attempts             Int       @default(0)
+  processingToken      String?   @unique
+
+  stripeCreatedAt      DateTime
+  receivedAt           DateTime  @default(now())
+  processingStartedAt  DateTime?
+  processedAt          DateTime?
+
+  lastError            String?
+  updatedAt            DateTime  @updatedAt
+
+  @@index([status, receivedAt])
+  @@index([status, processingStartedAt])
+  @@index([customerId])
+  @@index([stripeSubscriptionId])
+}
+
+model StripeCustomerSyncLock {
+  customerId      String   @id
+  eventId         String   @unique
+  processingToken String   @unique
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([createdAt])
+}
+
+
+model ShopImportJob {
+  id         String @id @default(cuid())
+  customerId String
+
+  // Shop-Adresse zum Zeitpunkt der Suche
+  shopUrl  String
+  hostname String
+
+  // pending, running, completed, failed
+  status String @default("pending")
+
+  // Fortschritt der Sitemap-Suche
+  pendingSitemaps Json?
+  visitedSitemaps Json?
+
+  sitemapsChecked Int @default(0)
+  productsFound   Int @default(0)
+
+  // Fehler und Zeitpunkte
+  lastError   String?   @db.Text
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  completedAt DateTime?
+  expiresAt   DateTime
+
+  // Gefundene Produkte
+  products ShopImportProduct[]
+
+  @@index([customerId, createdAt])
+  @@index([status, expiresAt])
+}
+
+model ShopImportProduct {
+  id         String @id @default(cuid())
+  jobId      String
+  productUrl String @db.Text
+
+  createdAt DateTime @default(now())
+
+job ShopImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade)
+
+  // Produkt innerhalb eines Suchvorgangs nur einmal speichern
+  @@unique([jobId, productUrl])
+  @@index([jobId, createdAt])
 }

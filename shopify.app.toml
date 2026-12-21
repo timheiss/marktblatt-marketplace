@@ -24,7 +24,7 @@ api_version = "2026-10"
   topics = [ "products/update" ]
 
 [access_scopes]
-scopes = "write_products,read_publications,write_publications,write_metaobjects,write_metaobject_definitions,read_orders,read_customers,write_files"
+scopes = "write_products,read_publications,write_publications,write_metaobjects,write_metaobject_definitions,read_orders,read_customers,write_files,write_customers"
 
 [auth]
 redirect_urls = [

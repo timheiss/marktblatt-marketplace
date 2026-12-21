@@ -53,6 +53,59 @@ function normalizeProductUrl(input) {
   }
 }
 function Extension() {
+  const [announcement, setAnnouncement] = useState(null);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    async function loadAnnouncement() {
+      try {
+        const token = await shopify.sessionToken.get();
+
+        const response = await fetch(
+          `${API_BASE_URL}/api/announcement`,
+          {
+            method: 'GET',
+            headers: {
+              Authorization: `Bearer ${token}`,
+            },
+          }
+        );
+
+        if (!response.ok) {
+          throw new Error('Mitteilung konnte nicht geladen werden.');
+        }
+
+        const data = await response.json();
+
+        if (!cancelled) {
+          const item = data.announcement;
+
+          setAnnouncement(
+            data.success === true &&
+            item?.enabled === true &&
+            typeof item.message === 'string' &&
+            item.message.trim()
+              ? item
+              : null
+          );
+        }
+      } catch (error) {
+        console.error('ANNOUNCEMENT LOAD ERROR:', error);
+
+        if (!cancelled) {
+          setAnnouncement(null);
+        }
+      }
+    }
+
+    loadAnnouncement();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   // Unabhängige Seitennavigation für Produktliste und Shop-Import.
   const [productsPageSize, setProductsPageSize] = useState(100);
   const [productsPage, setProductsPage] = useState(1);
@@ -1463,6 +1516,30 @@ async function toggleProductStatus(product) {
 {verificationStatus === 'not_submitted' && (
   <s-banner tone="warning">
     Ihr Anbieterprofil ist noch nicht verifiziert.
+  </s-banner>
+)}
+
+{/* ZENTRALE MARKTBLATT-MITTEILUNG */}
+
+{announcement && (
+  <s-banner
+    tone="warning"
+    heading={announcement.heading || 'Aktuelle Informationen'}
+  >
+    <s-stack direction="block" gap="small">
+      {announcement.message.split(/\r?\n/).map((line, index) => (
+        <s-text key={index}>{line || ' '}</s-text>
+      ))}
+
+      {announcement.updatedAt && (
+        <s-text>
+          Aktualisiert am{' '}
+          {new Date(announcement.updatedAt).toLocaleDateString('de-DE', {
+            timeZone: 'Europe/Berlin',
+          })}
+        </s-text>
+      )}
+    </s-stack>
   </s-banner>
 )}
 

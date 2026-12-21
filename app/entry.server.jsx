@@ -5,6 +5,61 @@ import { createReadableStreamFromReadable } from "@react-router/node";
 import { isbot } from "isbot";
 import { addDocumentResponseHeaders } from "./shopify.server";
 
+import db from "./db.server";
+import { unauthenticated } from "./shopify.server";
+
+import {
+  startStripeDailyScheduler,
+} from "./services/stripe-daily-scheduler.server.js";
+
+const DAILY_SYNC_SHOP = "0yr6cb-b4.myshopify.com";
+
+const schedulerKey = Symbol.for(
+  "marktblatt.stripe.daily.scheduler"
+);
+
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.STRIPE_DAILY_SYNC_ENABLED === "true" &&
+  process.env.STRIPE_CUSTOMER_TAG_WRITES_ENABLED === "true" &&
+  process.env.STRIPE_WEBHOOK_ENABLED !== "true" &&
+  process.env.STRIPE_BACKGROUND_JOBS_ENABLED !== "true" &&
+  !globalThis[schedulerKey]
+) {
+  try {
+    const scheduler = startStripeDailyScheduler({
+      db,
+
+      async loadAdmin(shop) {
+        if (shop !== DAILY_SYNC_SHOP) {
+          throw new Error("INVALID_MARKTBLATT_SHOP");
+        }
+
+        const context =
+          await unauthenticated.admin(DAILY_SYNC_SHOP);
+
+        if (
+          typeof context?.admin?.graphql !== "function" ||
+          context.session?.shop !== DAILY_SYNC_SHOP
+        ) {
+          throw new Error("ADMIN_API_FAILED");
+        }
+
+        return context.admin;
+      },
+    });
+
+    if (scheduler.started === true) {
+      globalThis[schedulerKey] = scheduler;
+    }
+
+  } catch {
+    console.error(
+      "STRIPE_DAILY_SYNC: START_FAILED"
+    );
+  }
+}
+
 export const streamTimeout = 5000;
 
 export default async function handleRequest(

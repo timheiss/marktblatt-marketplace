@@ -67,6 +67,18 @@ mock.module("../app/services/google-ads-api.server.js", {
 });
 
 
+let emergencyStopActive = false;
+
+mock.module("../app/services/ads-emergency-stop.server.js", {
+  namedExports: {
+    async assertAdsManagerNotStopped() {
+      if (emergencyStopActive) {
+        throw new Error("NOT_AUS_AKTIV");
+      }
+    },
+  },
+});
+
 const sourcePath = new URL(
   "../app/services/ads-campaign-lock.server.js",
   import.meta.url
@@ -82,6 +94,10 @@ const testSource = source
   .replace(
     '"./google-ads-api.server"',
     '"./google-ads-api.server.js"'
+  )
+  .replace(
+    '"./ads-emergency-stop.server"',
+    '"./ads-emergency-stop.server.js"'
   );
 
 if (testSource === source) {
@@ -293,5 +309,38 @@ test("Doppelte Google Ads Kampagnen-ID wird abgewiesen", async () => {
     assert.equal(record.creationToken, token);
   } finally {
     simulateDuplicateCampaignId = false;
+  }
+});
+
+
+test("Aktiver Not-Aus verhindert Kampagnenreservierung", async () => {
+  record = {
+    customerId,
+    googleAdsCustomerId,
+    googleCampaignId: null,
+    status: "pending",
+    creationToken: null,
+    creationStartedAt: null,
+    creationError: null,
+  };
+
+  updateCalls = 0;
+  emergencyStopActive = true;
+
+  try {
+    await assert.rejects(
+      acquireAdsCampaignCreationLock({
+        customerId,
+        googleAdsCustomerId,
+      }),
+      /NOT_AUS_AKTIV/
+    );
+
+    assert.equal(updateCalls, 0);
+    assert.equal(record.status, "pending");
+    assert.equal(record.creationToken, null);
+
+  } finally {
+    emergencyStopActive = false;
   }
 });

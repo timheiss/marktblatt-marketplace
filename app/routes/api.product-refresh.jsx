@@ -1,4 +1,9 @@
-﻿import db from "../db.server";
+import {
+  buildMarketplaceProductTags,
+  addVendorProductTag,
+} from "../services/vendor-product-tag.server.js";
+
+import db from "../db.server";
 import sanitizeHtml from "sanitize-html";
 import { getVerifiedVendorShop, assertVerifiedShopDomain } from "../services/vendor-shop-domain.server";
 import { secureDownloadHtml } from "../services/secure-product-fetch.server";
@@ -497,6 +502,22 @@ const shopUrl = new URL(
         }, { status: 409 }));
       }
 
+      const tagVendorProfile =
+        await db.vendorProfile.findUnique({
+          where: { customerId },
+          select: {
+            verificationStatus: true,
+            verificationCompanyName: true,
+            verificationShopUrl: true,
+          },
+        });
+
+      const marketplaceProductTags =
+        buildMarketplaceProductTags({
+          vendorProfile: tagVendorProfile,
+          categoryId: product.marktblattCategoryId,
+        });
+
       shopifyChangesStarted = true;
 
       // Bestehendes Shopify-Produkt aktualisieren.
@@ -546,6 +567,14 @@ const shopUrl = new URL(
             .join(", ") ||
           "Produkt konnte nicht aktualisiert werden."
         );
+      }
+
+      if (marketplaceProductTags.length > 0) {
+        await addVendorProductTag({
+          admin,
+          productId: product.shopifyProductId,
+          tags: marketplaceProductTags,
+        });
       }
 
       // Preise bestehender Shopify-Varianten aktualisieren.

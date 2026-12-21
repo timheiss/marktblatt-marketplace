@@ -1,3 +1,7 @@
+import {
+  buildMarketplaceProductTags,
+} from "../services/vendor-product-tag.server.js";
+
 import { getShippingOriginLabel } from "../services/shipping-origin.server";
 import db from "../db.server";
 import sanitizeHtml from "sanitize-html";
@@ -1967,6 +1971,12 @@ if (vendorProfile?.verificationStatus !== "verified") {
 
 const externalSellerId = buildExternalSellerId(customerId);
 
+const marketplaceProductTags =
+  buildMarketplaceProductTags({
+    vendorProfile,
+    categoryId: product.marktblattCategoryId,
+  });
+
 const vendorBackgroundImageId =
   vendorProfile?.backgroundImageId
     ? String(
@@ -2381,12 +2391,10 @@ status:
  * Shopify-Kollektionen.
  */
 
-...(marktblattTags.length
-  ? {
-      tags:
-        marktblattTags,
-    }
-  : {}),
+tags: [...new Set([
+  ...marktblattTags,
+  ...marketplaceProductTags,
+])],
 
               metafields: [
 ...shopifyTaxonomyMetafields,

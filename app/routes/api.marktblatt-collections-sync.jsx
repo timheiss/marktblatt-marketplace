@@ -1,5 +1,5 @@
 import {
-  unauthenticated,
+  authenticate,
 } from "../shopify.server";
 
 import {
@@ -562,34 +562,38 @@ async function publishCollection(
  * =========================================================
  */
 
-export async function loader({
-  request,
-}) {
+export async function loader() {
+  return new Response(null, {
+    status: 405,
+    headers: {
+      Allow: "POST",
+      "Cache-Control": "no-store",
+    },
+  });
+}
+
+export async function action({ request }) {
+  if (request.method !== "POST") {
+    return new Response(null, {
+      status: 405,
+      headers: { Allow: "POST" },
+    });
+  }
+
+  const { admin, session } =
+    await authenticate.admin(request);
+
+  if (session?.shop !== "0yr6cb-b4.myshopify.com") {
+    return Response.json(
+      {
+        success: false,
+        error: "Zugriff nicht erlaubt.",
+      },
+      { status: 403 }
+    );
+  }
+
   try {
-    const shop =
-      process.env.MARKTBLATT_SHOP;
-
-    if (!shop) {
-      throw new Error(
-        "MARKTBLATT_SHOP fehlt."
-      );
-    }
-
-    if (
-      !shop.endsWith(
-        ".myshopify.com"
-      )
-    ) {
-      throw new Error(
-        "MARKTBLATT_SHOP enthält keine gültige Shopify-Shop-Domain."
-      );
-    }
-
-
-    const { admin } =
-      await unauthenticated.admin(
-        shop
-      );
 
 
     /*
