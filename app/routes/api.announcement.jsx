@@ -53,7 +53,12 @@ export const loader = async ({ request }) => {
     let shop;
 
     try {
-      const url = new URL(destination);
+      const normalizedDestination =
+        destination === ALLOWED_SHOP
+          ? `https://${ALLOWED_SHOP}`
+          : destination;
+
+      const url = new URL(normalizedDestination);
 
       if (
         url.protocol !== "https:" ||
