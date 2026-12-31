@@ -12,6 +12,10 @@ import {
   startStripeDailyScheduler,
 } from "./services/stripe-daily-scheduler.server.js";
 
+import {
+  createTrackingCleanupScheduler,
+} from "./services/tracking-cleanup-scheduler.server.js";
+
 const DAILY_SYNC_SHOP = "0yr6cb-b4.myshopify.com";
 
 const schedulerKey = Symbol.for(
@@ -56,6 +60,33 @@ if (
   } catch {
     console.error(
       "STRIPE_DAILY_SYNC: START_FAILED"
+    );
+  }
+}
+
+const trackingCleanupSchedulerKey = Symbol.for(
+  "marktblatt.tracking.cleanup.scheduler"
+);
+
+if (
+  process.env.NODE_ENV === "production" &&
+  process.env.MARKTBLATT_TRACKING_CLEANUP_ENABLED === "true" &&
+  process.env.MARKTBLATT_SHOP === DAILY_SYNC_SHOP &&
+  !globalThis[trackingCleanupSchedulerKey]
+) {
+  try {
+    const scheduler = createTrackingCleanupScheduler({ db });
+
+    if (scheduler.start() === true) {
+      globalThis[trackingCleanupSchedulerKey] = scheduler;
+
+      console.info(
+        "MARKTBLATT_TRACKING_CLEANUP: STARTED"
+      );
+    }
+  } catch {
+    console.error(
+      "MARKTBLATT_TRACKING_CLEANUP: START_FAILED"
     );
   }
 }
