@@ -1,7 +1,7 @@
 const ALLOWED_SHOP = "0yr6cb-b4.myshopify.com";
 
 const EXPECTED_PUBLICATION =
-  "gid://shopify/Publication/352048611675";
+  "gid://shopify/Publication/342834905433";
 
 export async function readTrackingDiagnostics({
   admin,

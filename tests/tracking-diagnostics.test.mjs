@@ -8,7 +8,7 @@ import {
 const shop = "0yr6cb-b4.myshopify.com";
 
 const publicationId =
-  "gid://shopify/Publication/352048611675";
+  "gid://shopify/Publication/342834905433";
 
 function fixture() {
   const env = {
