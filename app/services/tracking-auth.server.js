@@ -1,3 +1,7 @@
+import {
+  createTrackingOperationLimit,
+} from "./tracking-operation-limit.server.js";
+
 export const TRACKING_AUTH_CONFIG = Object.freeze({
   shop: "0yr6cb-b4.myshopify.com",
   pathPrefix: "/apps/marktblatt",
@@ -21,6 +25,11 @@ export function createTrackingAuthService({
   if (typeof authenticateProxy !== "function") {
     throw new TypeError("Invalid proxy authenticator.");
   }
+
+  const operationLimit = createTrackingOperationLimit({
+    maxConcurrent: 2,
+    timeoutMs: 5000,
+  });
 
   async function authenticate(request) {
     if (!(request instanceof Request)) {
@@ -117,7 +126,7 @@ export function createTrackingAuthService({
       // Delegate cryptographic verification and session
       // handling to the installed Shopify authenticator.
       const context =
-        await authenticateProxy(request);
+        await operationLimit.run(() => authenticateProxy(request));
 
       if (!context?.session) {
         return denied(503, "session_unavailable");

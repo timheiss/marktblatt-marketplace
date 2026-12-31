@@ -1,3 +1,7 @@
+import {
+  createTrackingOperationLimit,
+} from "./tracking-operation-limit.server.js";
+
 export const TRACKING_PUBLICATION_CONFIG = Object.freeze({
   positiveTtlMs: 60_000,
   negativeTtlMs: 15_000,
@@ -94,6 +98,11 @@ export function createTrackingPublicationService({
   ) {
     throw new TypeError("Invalid database client.");
   }
+
+  const databaseLimit = createTrackingOperationLimit({
+    maxConcurrent: 16,
+    timeoutMs: 3000,
+  });
 
   const cache = new Map();
   const inFlight = new Map();
@@ -233,7 +242,7 @@ export function createTrackingPublicationService({
     let product;
 
     try {
-      product = await db.marketplaceProduct.findUnique({
+      product = await databaseLimit.run(() => db.marketplaceProduct.findUnique({
         where: {
           shopifyProductId,
         },
@@ -246,7 +255,7 @@ export function createTrackingPublicationService({
           vendorStatusChangePending: true,
           updatedAt: true,
         },
-      });
+      }));
     } catch {
       return denied("database_error");
     }
