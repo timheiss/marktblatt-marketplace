@@ -677,3 +677,34 @@ job ShopImportJob @relation(fields: [jobId], references: [id], onDelete: Cascade
   @@unique([jobId, productUrl])
   @@index([jobId, createdAt])
 }
+
+
+
+// =======================================================
+// MARKTBLATT TRACKING - VERSION 71
+// =======================================================
+
+model MarketplaceProductStatistics {
+  id             String   @id @default(cuid())
+  productId      String
+  customerId     String
+  date           DateTime @db.Date
+  productViews   Int      @default(0)
+  outboundClicks Int      @default(0)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+
+  @@unique([productId, date])
+  @@index([customerId, date])
+  @@index([date])
+}
+
+model MarketplaceTrackingEvent {
+  eventId   String   @id
+  productId String
+  eventType String
+  createdAt DateTime @default(now())
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}

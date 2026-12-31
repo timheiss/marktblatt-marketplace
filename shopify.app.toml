@@ -24,7 +24,7 @@ api_version = "2026-10"
   topics = [ "products/update" ]
 
 [access_scopes]
-scopes = "write_products,read_publications,write_publications,write_metaobjects,write_metaobject_definitions,read_orders,read_customers,write_files,write_customers"
+scopes = "write_products,read_publications,write_publications,write_metaobjects,write_metaobject_definitions,read_orders,read_customers,write_files,write_customers,write_app_proxy"
 
 [auth]
 redirect_urls = [
@@ -56,3 +56,8 @@ required = true
 [metaobjects.app.example.fields.description]
 name = "Description"
 type = "multi_line_text_field"
+
+[app_proxy]
+url = "/api/marktblatt"
+prefix = "apps"
+subpath = "marktblatt"
